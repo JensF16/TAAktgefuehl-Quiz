@@ -75,7 +75,6 @@ h2{font:800 23px/1.2 Fraunces,Georgia,serif;margin:0 0 16px}
 .btn{all:unset;cursor:pointer;display:block;text-align:center;margin-top:16px;padding:15px;border-radius:14px;
   background:var(--red);color:#fff;font:800 17px Rubik,sans-serif;box-shadow:0 5px 0 var(--red-lo)}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-lo)}
-.btn.share{width:fit-content;margin-left:auto;margin-right:auto;padding-left:22px;padding-right:22px}
 .btn.ghost{background:transparent;color:var(--accent);box-shadow:none;border:2px solid var(--accent)}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .restart{all:unset;cursor:pointer;display:block;margin:14px auto 0;padding:8px 12px;border-radius:10px;
@@ -131,7 +130,9 @@ footer a{color:#fff}
 const CONFIG = {
   prize: "50 Cent Rabatt auf deine Suppe",   // für Intro-Text
   // Gewinn-Kacheln: der Gewinner wählt eine davon aus
-  choices: ['Zusätzlich 50 Cent vom Kaufpreis an den Dreherhof spenden'],
+  choices: ['Zusätzlich 50 Cent vom Kaufpreis an den Dreherhof spenden', 'Ich wähle den Alternativgewinn (TBD)'],
+  // Typ je Kachel (wird im Google Sheet gespeichert; der Zähler zählt nur "spende")
+  choiceTypes: ['spende', 'alternativ'],
   testMode: false,                             // true = Neustart-Button + Fragen direkt anspringbar. VOR DEM MARKT auf false setzen!
   minCorrect: 4,                              // so viele Richtige braucht man
   instagramUrl: "https://www.instagram.com/taaktgefuehl/", // leer = Knopf versteckt
@@ -139,7 +140,9 @@ const CONFIG = {
   codes: { "12-10": "ENGAGEMENT", "12-11": "WOHLTÄTIGKEIT", "12-12": "NÄCHSTENLIEBE", "12-13": "ZUSAMMENHALT", default: "ADVENT" },
   // Web-App-URL des Google Apps Script (endet auf /exec). Leer = nichts speichern, kein Zähler.
   // Text auf dem Gewinn-Bildschirm (nach dem Antippen)
-  ticketText: "<s>3 €</s> 3,50 € gehen an den Dreherhof",
+  // Text auf dem Gewinn-Bildschirm je Kachel (Alternativgewinn noch Platzhalter)
+  ticketTexts: ["<s>3 €</s> 3,50 € gehen an den Dreherhof", "Dein Alternativgewinn"],
+  savedTexts: ["Deine Spende wurde gespeichert.", "Deine Auswahl wurde gespeichert."],
   sheetUrl: "https://script.google.com/macros/s/AKfycbxQrTQSmKzSZKnW9nUtXXYvMPXkvKagSXC_i-O5uiXjgvXiE-TxLLk5IbIXhbleM-nluw/exec"
 };
 
@@ -282,20 +285,17 @@ function ticket(score, choice, again){
     ${again ? '<p class="small">Du hast heute schon mitgemacht. Hier ist dein Gewinn von heute:</p>' : ""}
     <h2>Dein Gewinn</h2>
     <div class="ticket"><span class="star">⭐</span>
-      <div class="prize">${CONFIG.ticketText}</div>
+      <div class="prize">${CONFIG.ticketTexts[choice]}</div>
       <div class="code">${code}</div>
       <div class="live">Gespendet: <span id="clock"></span></div>
     </div>
-    <p class="small">Deine Spende wurde gespeichert.</p>
+    <p class="small">${CONFIG.savedTexts[choice]}</p>
     ${insta}
     <a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>
-    <button class="btn share" id="shareStory">📲 In deiner Instagram-Story teilen</button>
-    <p class="small" id="shareHint" hidden>Bild gespeichert. Teil es in deiner Instagram-Story und markier @taaktgefuehl!</p>
     ${testTools()}</section>
     <p class="counter" id="counter" hidden></p>`;
   bindTest();
   syncDonation(score, choice, code);
-  document.getElementById("shareStory").onclick = e => shareStory(e.currentTarget);
   // feste, beim Antippen gespeicherte Uhrzeit (keine Live-Uhr)
   const st = store.get() || {};
   const at = typeof st.at === "number" ? st.at : Date.now();
@@ -318,112 +318,13 @@ function syncDonation(score, choice, code){
   if(!st.sent){
     // text/plain vermeidet die CORS-Vorabfrage, die Apps Script nicht beantwortet
     fetch(CONFIG.sheetUrl, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
-      body: JSON.stringify({ code, choice: CONFIG.choices[choice].replace(/<span class="sub">.*<\/span>/,"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(), score }) })
+      body: JSON.stringify({ code, choice: CONFIG.choices[choice].replace(/<span class="sub">.*<\/span>/,"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(), type: CONFIG.choiceTypes[choice], score }) })
       .then(r => r.json())
       .then(d => { if(d && d.ok){ store.set(Object.assign({}, st, {score, choice, sent:true})); } showCount(d.total); })
       .catch(() => {});
   } else {
     fetch(CONFIG.sheetUrl).then(r => r.json()).then(d => showCount(d.total)).catch(() => {});
   }
-}
-
-/* ---- Story-Bild erzeugen und über das Teilen-Menü des Handys teilen ---- */
-async function makeStoryImage(){
-  const W = 1080, H = 1920;
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const ctx = cv.getContext("2d");
-  const SERIF = "Fraunces, Georgia, serif", SANS = "Rubik, system-ui, sans-serif";
-  try{ await Promise.all(["800 64px Fraunces","400 40px Rubik","600 40px Rubik","800 40px Rubik"].map(f => document.fonts.load(f))); }catch(e){}
-
-  // Hintergrund mit Schneepunkten
-  ctx.fillStyle = "#1f4d3a"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "rgba(255,255,255,.10)";
-  for(let i=0;i<140;i++){ const x=(i*397)%W, y=(i*733)%H, r=2+(i%4); ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
-
-  const center = (txt, y, font, color) => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.fillText(txt, W/2, y); ctx.textAlign = "left"; };
-
-  // Kopf
-  center("TAAktgefühl e.V. beim Reichsstädter Advent", 290, "600 44px "+SANS, "#ffffff");
-  center("vom 10. bis 13.12.", 350, "600 44px "+SANS, "#ffffff");
-  if("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-  center("TAAKTGEFÜHL E.V. · REICHSSTÄDTER ADVENT", 450, "600 30px "+SANS, "#e0a526");
-  if("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-  center("Aalener Adventsquiz", 555, "800 98px "+SERIF, "#ffffff");
-
-  // Kachel-Inhalt (erst messen, dann zeichnen)
-  const cx = 100, cw = W - 200, pad = 60, tw = cw - 2*pad;
-  const blocks = [
-    { segs:[{t:QUESTIONS.length+" Fragen rund um Aalen", f:"800 60px "+SERIF}], lh:72, color:"#2b1d14", gap:44 },
-    { segs:[{t:"Beantworte die Fragen, während deine Suppe kommt. Bei ", f:"400 44px "+SANS},
-            {t:CONFIG.minCorrect+" von "+QUESTIONS.length, f:"800 44px "+SANS},
-            {t:" richtigen Antworten ", f:"400 44px "+SANS},
-            {t:"spenden wir 50 Cent extra an den Dreherhof", f:"800 44px "+SANS},
-            {t:".", f:"400 44px "+SANS}], lh:64, color:"#2b1d14", gap:32 },
-    { segs:[{t:"Dein Beitrag wird automatisch gespeichert. Einmal pro Tag und Handy.", f:"400 34px "+SANS}], lh:48, color:"#7a6654", gap:48 }
-  ];
-  function layout(segs){
-    const words = [];
-    segs.forEach(s => s.t.split(/(\s+)/).forEach(w => { if(w) words.push({w, f:s.f}); }));
-    const lines = []; let line = [], lw = 0;
-    for(const wd of words){
-      ctx.font = wd.f; const ww = ctx.measureText(wd.w).width;
-      if(/^\s+$/.test(wd.w)){ if(line.length){ line.push({...wd, width:ww}); lw += ww; } continue; }
-      if(lw + ww > tw && line.length){ while(line.length && /^\s+$/.test(line[line.length-1].w)) line.pop(); lines.push(line); line = []; lw = 0; }
-      line.push({...wd, width:ww}); lw += ww;
-    }
-    if(line.length) lines.push(line);
-    return lines;
-  }
-  const laid = blocks.map(b => ({...b, lines: layout(b.segs)}));
-  const btnH = 120;
-  let ch = pad; laid.forEach(b => ch += b.lines.length*b.lh + b.gap); ch += btnH + pad - 10;
-  const cy = 625;
-
-  // Kachel zeichnen
-  const rr = (x,y,w,h,r) => { ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
-  ctx.fillStyle = "#153729"; rr(cx, cy+22, cw, ch, 44); ctx.fill();
-  ctx.fillStyle = "#fffaf1"; rr(cx, cy, cw, ch, 44); ctx.fill();
-  ctx.setLineDash([14,10]); ctx.lineWidth = 4; ctx.strokeStyle = "#e6d7bf"; rr(cx+2, cy+2, cw-4, ch-4, 42); ctx.stroke(); ctx.setLineDash([]);
-
-  let y = cy + pad;
-  for(const b of laid){
-    for(const line of b.lines){
-      let x = cx + pad; ctx.fillStyle = b.color; ctx.textBaseline = "top";
-      for(const wd of line){ ctx.font = wd.f; ctx.fillText(wd.w, x, y); x += wd.width; }
-      y += b.lh;
-    }
-    y += b.gap;
-  }
-  ctx.textBaseline = "alphabetic";
-  // „Los geht's“-Knopf
-  ctx.font = "800 46px "+SANS; const bw = ctx.measureText("Los geht's").width + 100;
-  ctx.fillStyle = "#8a1c16"; rr(cx+pad, y+12, bw, btnH-12, 30); ctx.fill();
-  ctx.fillStyle = "#b3261e"; rr(cx+pad, y, bw, btnH-12, 30); ctx.fill();
-  ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle"; ctx.fillText("Los geht's", cx+pad+50, y+(btnH-12)/2+2); ctx.textBaseline = "alphabetic";
-
-  // Wortmarke
-  const logo = document.querySelector("img.wordmark");
-  if(logo){
-    if(!logo.complete) await new Promise(r => { logo.onload = r; logo.onerror = r; });
-    const lw = 600, lh = lw * logo.naturalHeight / logo.naturalWidth;
-    ctx.drawImage(logo, (W-lw)/2, cy + ch + 70, lw, lh);
-  }
-  return new Promise(res => cv.toBlob(res, "image/png"));
-}
-
-async function shareStory(btn){
-  const label = btn.textContent; btn.textContent = "Bild wird erstellt …"; btn.disabled = true;
-  try{
-    const blob = await makeStoryImage();
-    const file = new File([blob], "adventsquiz-taaktgefuehl.png", { type: "image/png" });
-    if(navigator.canShare && navigator.canShare({ files: [file] })){
-      try{ await navigator.share({ files: [file] }); }catch(e){ /* abgebrochen */ }
-    } else {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      const hint = document.getElementById("shareHint"); if(hint) hint.hidden = false;
-    }
-  } finally { btn.textContent = label; btn.disabled = false; }
 }
 
 function testTools(){
