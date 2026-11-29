@@ -151,6 +151,7 @@ const CONFIG = {
   // Text auf dem Gewinn-Bildschirm (nach dem Antippen)
   // Text auf dem Gewinn-Bildschirm je Kachel (Alternativgewinn noch Platzhalter)
   ticketTexts: ["<s>3 €</s> 3,50 € gehen an den Dreherhof", "Dein Alternativgewinn"],
+  timeLabels: ["Gespendet:", "Gewählt:"],
   savedTexts: ["Deine Spende wurde gespeichert.", "Zeige den Code bitte beim Bezahlvorgang."],
   sheetUrl: "https://script.google.com/macros/s/AKfycbxQrTQSmKzSZKnW9nUtXXYvMPXkvKagSXC_i-O5uiXjgvXiE-TxLLk5IbIXhbleM-nluw/exec"
 };
@@ -365,7 +366,7 @@ function ticket(score, choice, again){
     <div class="ticket"><span class="star">⭐</span>
       <div class="prize">${CONFIG.ticketTexts[choice]}</div>
       <div class="code">${code}</div>
-      <div class="live">Gespendet: <span id="clock"></span></div>
+      <div class="live">${CONFIG.timeLabels[choice]} <span id="clock"></span></div>
     </div>
     <p class="small">${CONFIG.savedTexts[choice]}</p>
     <a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>
