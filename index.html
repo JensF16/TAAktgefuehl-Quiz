@@ -386,8 +386,8 @@ function showCount(total){
   const el = document.getElementById("counter");
   if(!el || typeof total !== "number") return;
   el.innerHTML = total === 1
-    ? '🐾 Schon <b>1</b> Mensch hat 50 Cent extra an den Dreherhof gespendet.'
-    : '🐾 Schon <b>' + total.toLocaleString("de-DE") + '</b> Menschen haben 50 Cent extra an den Dreherhof gespendet.';
+    ? '🐾 Schon <b>1</b> Person hat 50 Cent extra an den Dreherhof gespendet.'
+    : '🐾 Schon <b>' + total.toLocaleString("de-DE") + '</b> Personen haben 50 Cent extra an den Dreherhof gespendet.';
   el.hidden = false;
 }
 function syncDonation(score, choice, code){
