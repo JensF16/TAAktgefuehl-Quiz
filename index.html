@@ -343,8 +343,8 @@ function spinWheel(score, btn){
   store.set(Object.assign({}, store.get(), {score, wheel: win ? "win" : "lose"}));
   const w = document.getElementById("wheel");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Ablauf: Rad startet – Logo 1,5 s eingeblendet – Rad noch 1,5 s sichtbar bis zum Stillstand – Ergebnis
-  const SPIN_MS = 3500, LOGO_IN = 150, LOGO_OUT = 1650, FADE = 350;
+  // Ablauf: Rad startet – Logo 1,5 s eingeblendet – Rad noch 2 s sichtbar bis zum Stillstand – Ergebnis
+  const SPIN_MS = 4000, LOGO_IN = 150, LOGO_OUT = 1650, FADE = 350;
   w.style.transition = reduce ? "none" : `transform ${SPIN_MS}ms cubic-bezier(.25,.6,.3,1)`;
   const logo = document.getElementById("wheelLogo");
   if(logo && !reduce){
