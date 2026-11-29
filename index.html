@@ -278,7 +278,7 @@ function finish(score, again){
   let body;
   if(won){
     body = `<h2>${wheelWin ? "Das Glücksrad meint es gut mit dir!" : "Frohe Weihnachten, du Aalen-Profi!"}</h2>
-      <p>Tipp hier, um mitzumachen:</p>
+      <p>Wähle einen Gewinn:</p>
       <div class="choices">${CONFIG.choices.map((c,i)=>`<button class="choice" data-choice="${i}"><span class="star">⭐</span>${c}</button>`).join("")}</div>`;
   } else if(canSpin){
     body = `<h2>Knapp! Aber du hast noch eine Chance.</h2>
@@ -384,6 +384,7 @@ function ticket(score, choice, again){
 
 /* ---- Google Sheet: Spende speichern + Zähler anzeigen ---- */
 function showCount(total){
+  if(showCount.hide) return; // beim Alternativgewinn kein Spendenzähler
   const el = document.getElementById("counter");
   if(!el || typeof total !== "number") return;
   el.innerHTML = total === 1
@@ -392,6 +393,7 @@ function showCount(total){
   el.hidden = false;
 }
 function syncDonation(score, choice, code){
+  showCount.hide = CONFIG.choiceTypes[choice] !== "spende";
   if(!CONFIG.sheetUrl) return;
   const st = store.get() || {};
   if(!st.sent){
