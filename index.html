@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aalener Adventsquiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, verschmitzt, wie ein Gespräch in der Suppenschlange
+IDEA: ein Adventskalender-Türchen aus Pappe, das man aufklappt
+COLOUR and TYPE: Tannengrün, Glühweinrot, Kerzengold auf Cremepapier; Fraunces für Überschriften, Rubik für Text
+LAYOUT: eine Spalte, eine Karte pro Frage, große Antwortknöpfe für Daumen mit Handschuhen
+*/
+
+/* ====== EINSTELLUNGEN (hier anpassen) ======
+   Siehe auch CONFIG weiter unten im Script. */
+
+:root{
+  --paper:#f7efe1;--card:#fffaf1;--ink:#2b1d14;--muted:#7a6654;
+  --pine:#1f4d3a;--pine-lo:#153729;--red:#b3261e;--red-lo:#8a1c16;
+  --gold:#e0a526;--ok:#2f7d4f;--bad:#b3261e;--line:#e6d7bf
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--pine);
+  background-image:radial-gradient(circle at 20% 10%,rgba(255,255,255,.07) 0 2px,transparent 3px),
+                   radial-gradient(circle at 70% 40%,rgba(255,255,255,.06) 0 2px,transparent 3px);
+  background-size:90px 90px,130px 130px;
+  font:400 17px/1.45 Rubik,system-ui,sans-serif;color:var(--ink);
+  display:flex;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 14px 28px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;width:100%;max-width:460px}
+header{text-align:center;color:#fff;margin:6px 0 16px}
+header .kicker{font:600 13px/1 Rubik,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+header h1{font:800 clamp(30px,9vw,40px)/1.05 Fraunces,Georgia,serif;margin:6px 0 0}
+.card{background:var(--card);border-radius:18px;padding:22px 20px;box-shadow:0 10px 0 var(--pine-lo),0 18px 40px rgba(0,0,0,.25);
+  border:2px dashed var(--line);animation:open .45s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes open{from{transform:perspective(700px) rotateY(-35deg);opacity:0}to{transform:none;opacity:1}}
+.progress{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.progress span{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 14px Rubik;background:#efe3cf;color:var(--muted)}
+.progress span.now{background:var(--gold);color:var(--ink)}
+.progress span.ok{background:var(--ok);color:#fff}
+.progress span.bad{background:var(--bad);color:#fff}
+h2{font:800 23px/1.2 Fraunces,Georgia,serif;margin:0 0 16px}
+.answers{display:flex;flex-direction:column;gap:10px}
+.answers button{all:unset;cursor:pointer;display:block;padding:14px 16px;border-radius:12px;background:#fff;border:2px solid var(--line);
+  font:600 16px/1.3 Rubik,sans-serif;transition:transform .1s,border-color .15s,background .15s}
+.answers button:active{transform:scale(.98)}
+.answers button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.answers button.correct{background:#e3f3e8;border-color:var(--ok)}
+.answers button.wrong{background:#f8e1df;border-color:var(--bad)}
+.answers button[disabled]{cursor:default}
+.fact{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f3ead9;font-size:15px;color:#4b3a2c}
+.fact b{color:var(--ink)}
+.btn{all:unset;cursor:pointer;display:block;text-align:center;margin-top:16px;padding:15px;border-radius:14px;
+  background:var(--red);color:#fff;font:800 17px Rubik,sans-serif;box-shadow:0 5px 0 var(--red-lo)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-lo)}
+.btn.ghost{background:transparent;color:var(--pine);box-shadow:none;border:2px solid var(--pine)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.intro p{margin:0 0 10px}
+.small{font-size:13px;color:var(--muted)}
+.score{font:800 56px/1 Fraunces,Georgia,serif;text-align:center;margin:6px 0}
+.center{text-align:center}
+/* Gewinn-Ticket: lebende Animation + Uhrzeit, damit ein Screenshot auffällt */
+.ticket{position:relative;margin:16px 0 4px;padding:18px 16px;border-radius:14px;text-align:center;color:#fff;
+  background:linear-gradient(120deg,var(--red),#d4472b,var(--red));background-size:250% 100%;animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+.ticket .prize{font:800 22px/1.2 Fraunces,Georgia,serif}
+.ticket .code{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:8px;background:#fff;color:var(--red);font:800 26px/1 Rubik;letter-spacing:.12em}
+.ticket .live{margin-top:10px;font:600 14px Rubik;opacity:.95}
+.ticket .star{position:absolute;top:-16px;right:-8px;font-size:40px;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:6px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.2}}
+footer{text-align:center;color:rgba(255,255,255,.7);font-size:13px;margin-top:22px}
+footer a{color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <header>
+    <div class="kicker">TAAktgefühl e.V. · Reichsstädter Advent</div>
+    <h1>Aalener Adventsquiz</h1>
+  </header>
+  <div id="app"></div>
+  <footer>Mit Liebe (und Suppe) gemacht von TAAktgefühl e.V.</footer>
+</main>
+
+<script>
+/* ===================== EINSTELLUNGEN ===================== */
+const CONFIG = {
+  prize: "50 Cent Rabatt auf deine Suppe",   // was man gewinnt
+  minCorrect: 4,                              // so viele Richtige braucht man
+  instagramUrl: "https://www.instagram.com/taaktgefuehl/", // leer = Knopf versteckt
+  // Tagescode für das Personal am Stand (Datum im Format MM-TT). Sonst gilt "default".
+  codes: { "12-10": "SPION", "12-11": "LIMES", "12-12": "STOLLEN", "12-13": "KOCHER", default: "ADVENT" }
+};
+
+const QUESTIONS = [
+  {
+    q: "Wer schaut vom Turm des Alten Rathauses auf den Aalener Marktplatz herab?",
+    a: ["Der Spion von Aalen", "Der Aalener Nachtwächter", "Kaiser Karl IV.", "Der Ulmer Spatz"],
+    fact: "Der <b>Spion</b> mit seiner Pfeife ist das Wahrzeichen der Stadt. Der Sage nach hat er Aalen vor dem Heer des Kaisers bewahrt, weil er ganz ehrlich sagte, er sei „der Spion von Aale“. Sein Kopf aus Eichenholz war ein Geschenk der Reichsstadt Nürnberg nach dem Stadtbrand 1634."
+  },
+  {
+    q: "Was stand zur Römerzeit dort, wo heute das Limesmuseum ist?",
+    a: ["Das größte römische Reiterkastell nördlich der Alpen", "Ein Amphitheater für Gladiatoren", "Ein römischer Hafen am Kocher", "Die Sommervilla eines Kaisers"],
+    fact: "Hier war die <b>Ala II Flavia</b> stationiert, eine Reitertruppe mit rund 1000 Soldaten, die größte am ganzen Limes. Der Limes gehört heute zum UNESCO-Welterbe."
+  },
+  {
+    q: "Wofür wird der „Tiefe Stollen“ in Wasseralfingen heute außer für Führungen genutzt?",
+    a: ["Als Heilstollen für Atemwegserkrankungen", "Zum Reifen von Ostalb-Käse", "Als Weinkeller der Stadt", "Als Proberaum für Blaskapellen"],
+    fact: "Früher wurde hier <b>Eisenerz</b> abgebaut. Seit 1989 nutzt man die reine, fast staubfreie Luft im Berg zur Therapie, zum Beispiel bei Asthma."
+  },
+  {
+    q: "Der Reichsstädter Advent erinnert an Aalens Zeit als freie Reichsstadt. Wer machte Aalen 1360 dazu?",
+    a: ["Kaiser Karl IV.", "Napoleon", "Kaiser Friedrich Barbarossa", "Der König von Württemberg"],
+    fact: "<b>Kaiser Karl IV.</b> erhob Aalen 1360 zur freien Reichsstadt. Bis 1802 unterstand die Stadt direkt dem Kaiser, danach kam sie zu Württemberg. Der Reichsadler im Stadtwappen erinnert noch daran."
+  },
+  {
+    q: "Welche Ziele verfolgt der Verein TAAktgefühl e.V.?",
+    a: ["Freunde organisieren sich, um Gutes zu tun und lokale Aktionen zu unterstützen", "Ein Tanzverein, der Aalen Walzer und Discofox beibringt", "Ein Musikverein, der Nachwuchs im Taktklopfen ausbildet"],
+    fact: "Genau, bei <b>TAAktgefühl</b> tun sich Freunde zusammen, um Gutes zu tun und lokale Aktionen zu unterstützen. Darum stehen wir heute hier und kochen Suppe für euch!"
+  }
+];
+/* ========================================================= */
+
+const app = document.getElementById("app");
+const today = new Date();
+const dayKey = String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+const storeKey = "advquiz-"+today.getFullYear()+"-"+dayKey;
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem(storeKey)); }catch(e){ return null; } },
+  set(v){ try{ localStorage.setItem(storeKey, JSON.stringify(v)); }catch(e){} }
+};
+let idx = 0, results = [], order = [];
+
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function progress(){
+  return '<div class="progress" aria-hidden="true">' + QUESTIONS.map((_,i)=>{
+    const cls = i<results.length ? (results[i]?"ok":"bad") : (i===idx?"now":"");
+    return '<span class="'+cls+'">'+(i+1)+'</span>'; }).join("") + '</div>';
+}
+
+function intro(){
+  app.innerHTML = `<section class="card intro">
+    <h2>5 Fragen zu Aalen, ein Türchen nach dem anderen</h2>
+    <p>Beantworte die Fragen, während deine Suppe kommt. Bei <b>${CONFIG.minCorrect} von ${QUESTIONS.length}</b> richtigen Antworten gewinnst du <b>${CONFIG.prize}</b>.</p>
+    <p class="small">Einfach am Stand den Gewinn-Bildschirm zeigen. Einmal pro Tag und Handy.</p>
+    <button class="btn" id="go">Los geht's</button></section>`;
+  document.getElementById("go").onclick = () => { idx=0; results=[]; ask(); };
+}
+
+function ask(){
+  const item = QUESTIONS[idx];
+  order = shuffle(item.a.map((t,i)=>({t, ok:i===0})));
+  app.innerHTML = `<section class="card">${progress()}
+    <h2>${item.q}</h2>
+    <div class="answers">${order.map((o,i)=>`<button data-i="${i}">${o.t}</button>`).join("")}</div>
+    <div id="after"></div></section>`;
+  app.querySelectorAll(".answers button").forEach(b => b.onclick = () => pick(+b.dataset.i));
+}
+
+function pick(i){
+  const ok = order[i].ok;
+  results.push(ok);
+  app.querySelectorAll(".answers button").forEach((b,j)=>{
+    b.disabled = true;
+    if(order[j].ok) b.classList.add("correct");
+    else if(j===i) b.classList.add("wrong");
+  });
+  app.querySelector(".progress").outerHTML = progress();
+  const last = idx === QUESTIONS.length-1;
+  document.getElementById("after").innerHTML =
+    `<div class="fact">${ok ? "✅ Richtig! " : "❌ Knapp daneben. "}${QUESTIONS[idx].fact}</div>
+     <button class="btn" id="next">${last ? "Zur Auswertung" : "Nächstes Türchen"}</button>`;
+  document.getElementById("next").onclick = () => {
+    if(last){ const score = results.filter(Boolean).length; store.set({score}); finish(score); }
+    else { idx++; ask(); }
+  };
+  document.getElementById("next").focus();
+}
+
+let clockTimer;
+function finish(score, again){
+  const won = score >= CONFIG.minCorrect;
+  const code = CONFIG.codes[dayKey] || CONFIG.codes.default;
+  const insta = CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "";
+  app.innerHTML = `<section class="card center">
+    ${again ? '<p class="small">Du hast heute schon mitgemacht. Morgen gibt es eine neue Runde!</p>' : ""}
+    <div class="score">${score}/${QUESTIONS.length}</div>
+    ${won ? `<h2>Frohe Weihnachten, du Aalen-Profi!</h2>
+      <div class="ticket"><span class="star">⭐</span>
+        <div class="prize">${CONFIG.prize}</div>
+        <div class="code">${code}</div>
+        <div class="live"><span class="pulse"></span><span id="clock"></span></div>
+      </div>
+      <p class="small">Zeig diesen Bildschirm am Stand. Gilt nur heute.</p>`
+    : `<h2>Fast! Für den Rabatt hat's diesmal nicht gereicht.</h2>
+       <p>Die Suppe schmeckt aber trotzdem. Versuch's morgen wieder, dann gibt es neue Chancen!</p>`}
+    ${insta}</section>`;
+  clearInterval(clockTimer);
+  const c = document.getElementById("clock");
+  if(c){ const tick = () => c.textContent = new Date().toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); tick(); clockTimer = setInterval(tick,1000); }
+}
+
+const prev = store.get();
+if(prev && typeof prev.score === "number") finish(prev.score, true); else intro();
+
+/* ---- Schnee ---- */
+(function(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
+  let flakes = [];
+  function size(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio;
+    flakes = Array.from({length:60},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:(1+Math.random()*2.5)*devicePixelRatio,s:.3+Math.random()*.9,d:Math.random()*6})); }
+  size(); addEventListener("resize", size);
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle="rgba(255,255,255,.75)";
+    for(const f of flakes){ f.y += f.s*devicePixelRatio; f.d += .01; f.x += Math.sin(f.d)*.4*devicePixelRatio;
+      if(f.y>cv.height){ f.y=-5; f.x=Math.random()*cv.width; }
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,7); ctx.fill(); }
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>
