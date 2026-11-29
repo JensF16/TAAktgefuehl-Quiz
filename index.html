@@ -270,7 +270,8 @@ function finish(score, again){
   const wheelWin = st.wheel === "win";
   const won = score >= CONFIG.minCorrect || wheelWin;
   const canSpin = !won && score >= CONFIG.wheel.minScore && st.wheel !== "lose";
-  const insta = CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "";
+  const insta = (CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "")
+    + `<a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>`;
   let body;
   if(won){
     body = `<h2>${wheelWin ? "Das Glücksrad meint es gut mit dir!" : "Frohe Weihnachten, du Aalen-Profi!"}</h2>
