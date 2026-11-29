@@ -93,6 +93,11 @@ h2{font:800 23px/1.2 Fraunces,Georgia,serif;margin:0 0 16px}
 .counter{margin:18px 8px 0;text-align:center;color:#fff;font:400 16px/1.4 Rubik,sans-serif}
 .counter b{font:800 22px/1 Fraunces,Georgia,serif;color:var(--gold)}
 .ticket .live{margin-top:10px;font:600 14px Rubik;opacity:.95}
+.wheel-wrap{position:relative;width:min(260px,80%);margin:14px auto 4px}
+.wheel{display:block;width:100%;height:auto;transform:rotate(0deg)}
+.wheel-pointer{position:absolute;left:50%;top:-6px;width:30px;margin-left:-15px;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.btn.spin{width:fit-content;margin-left:auto;margin-right:auto;padding-left:24px;padding-right:24px}
+.btn[disabled]{opacity:.7;cursor:default}
 .choices{display:flex;flex-direction:column;gap:12px;margin:14px 0 4px}
 .choice{all:unset;cursor:pointer;position:relative;display:block;padding:20px 16px;border-radius:14px;text-align:center;color:#fff;
   background:linear-gradient(120deg,var(--red),#d4472b,var(--red));background-size:250% 100%;animation:shine 3s linear infinite;
@@ -135,6 +140,8 @@ const CONFIG = {
   choiceTypes: ['spende', 'alternativ'],
   testMode: false,                             // true = Neustart-Button + Fragen direkt anspringbar. VOR DEM MARKT auf false setzen!
   minCorrect: 4,                              // so viele Richtige braucht man
+  // Glücksrad für alle mit minScore bis minCorrect-1 Richtigen; winChance = Gewinnwahrscheinlichkeit
+  wheel: { minScore: 1, winChance: 0.66 },
   instagramUrl: "https://www.instagram.com/taaktgefuehl/", // leer = Knopf versteckt
   // Tagescode für das Personal am Stand (Datum im Format MM-TT). Sonst gilt "default".
   codes: { "12-10": "ENGAGEMENT", "12-11": "WOHLTÄTIGKEIT", "12-12": "NÄCHSTENLIEBE", "12-13": "ZUSAMMENHALT", default: "ADVENT" },
@@ -259,22 +266,80 @@ function pick(i){
 let clockTimer;
 function finish(score, again){
   clearInterval(clockTimer);
-  const won = score >= CONFIG.minCorrect;
+  const st = store.get() || {};
+  const wheelWin = st.wheel === "win";
+  const won = score >= CONFIG.minCorrect || wheelWin;
+  const canSpin = !won && score >= CONFIG.wheel.minScore && st.wheel !== "lose";
   const insta = CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "";
+  let body;
+  if(won){
+    body = `<h2>${wheelWin ? "Das Glücksrad meint es gut mit dir!" : "Frohe Weihnachten, du Aalen-Profi!"}</h2>
+      <p>Tipp hier, um mitzumachen:</p>
+      <div class="choices">${CONFIG.choices.map((c,i)=>`<button class="choice" data-choice="${i}"><span class="star">⭐</span>${c}</button>`).join("")}</div>`;
+  } else if(canSpin){
+    body = `<h2>Knapp! Aber du hast noch eine Chance.</h2>
+      <p>Dreh am Glücksrad und gewinn mit etwas Glück trotzdem.</p>
+      ${wheelSvg()}
+      <button class="btn spin" id="spin">🎡 Glücksrad drehen</button>`;
+  } else if(st.wheel === "lose"){
+    body = `<h2>Heute leider nicht gewonnen.</h2>
+      <p>Besuche uns gern morgen wieder.</p>
+      ${insta}`;
+  } else {
+    body = `<h2>Fast! Für die Extra-Spende hat's diesmal nicht gereicht.</h2>
+      <p>Die Suppe schmeckt aber trotzdem. Versuch's morgen wieder, dann gibt es neue Chancen!</p>
+      ${insta}`;
+  }
   app.innerHTML = `<section class="card center">
     ${again ? '<p class="small">Du hast heute schon mitgemacht. Morgen gibt es eine neue Runde!</p>' : ""}
     <div class="score">${score}/${QUESTIONS.length}</div>
-    ${won ? `<h2>Frohe Weihnachten, du Aalen-Profi!</h2>
-      <p>Tipp hier, um mitzumachen:</p>
-      <div class="choices">${CONFIG.choices.map((c,i)=>`<button class="choice" data-choice="${i}"><span class="star">⭐</span>${c}</button>`).join("")}</div>`
-    : `<h2>Fast! Für die Extra-Spende hat's diesmal nicht gereicht.</h2>
-       <p>Die Suppe schmeckt aber trotzdem. Versuch's morgen wieder, dann gibt es neue Chancen!</p>
-       ${insta}`}
+    ${body}
     ${testTools()}</section>`;
   bindTest();
   app.querySelectorAll("[data-choice]").forEach(b => b.onclick = () => {
-    const choice = +b.dataset.choice; store.set({score, choice, sent:false, at: Date.now()}); ticket(score, choice);
+    const choice = +b.dataset.choice;
+    store.set(Object.assign({}, store.get(), {score, choice, sent:false, at: Date.now()}));
+    ticket(score, choice);
   });
+  const sp = document.getElementById("spin");
+  if(sp) sp.onclick = () => spinWheel(score, sp);
+}
+
+/* ---- Glücksrad ---- */
+const WHEEL_SEGMENTS = ["win","lose","win","win","lose","win"]; // 4 von 6 Feldern = Gewinn
+function wheelSvg(){
+  const n = WHEEL_SEGMENTS.length, r = 120, c = 130;
+  const pt = a => [c + r*Math.sin(a), c - r*Math.cos(a)];
+  let paths = "", labels = "";
+  WHEEL_SEGMENTS.forEach((t,i) => {
+    const a0 = i*2*Math.PI/n, a1 = (i+1)*2*Math.PI/n, am = (a0+a1)/2;
+    const [x0,y0] = pt(a0), [x1,y1] = pt(a1);
+    paths += `<path d="M${c},${c} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${t==="win" ? (i%2 ? "#d4472b" : "#b3261e") : "#f3ead9"}" stroke="#fffaf1" stroke-width="3"/>`;
+    const lx = c + r*0.62*Math.sin(am), ly = c - r*0.62*Math.cos(am), deg = am*180/Math.PI;
+    labels += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="${t==="win"?17:14}" fill="${t==="win" ? "#fff" : "#7a6654"}">${t==="win" ? "⭐ Gewinn" : "Niete"}</text>`;
+  });
+  return `<div class="wheel-wrap">
+    <svg class="wheel-pointer" viewBox="0 0 30 26" aria-hidden="true"><path d="M15 26 L0 0 H30 Z" fill="#e0a526" stroke="#2b1d14" stroke-width="2"/></svg>
+    <svg class="wheel" id="wheel" viewBox="0 0 260 260" role="img" aria-label="Glücksrad">
+      <circle cx="130" cy="130" r="126" fill="#2b1d14"/>${paths}${labels}
+      <circle cx="130" cy="130" r="16" fill="#fffaf1" stroke="#2b1d14" stroke-width="3"/>
+    </svg></div>`;
+}
+function spinWheel(score, btn){
+  btn.disabled = true; btn.textContent = "Das Rad dreht sich …";
+  const win = Math.random() < CONFIG.wheel.winChance;
+  const idxs = WHEEL_SEGMENTS.map((t,i) => t === (win ? "win" : "lose") ? i : -1).filter(i => i >= 0);
+  const seg = idxs[Math.floor(Math.random()*idxs.length)];
+  const segDeg = 360 / WHEEL_SEGMENTS.length;
+  const jitter = (Math.random() - .5) * segDeg * 0.6;
+  const target = 360*6 - (seg*segDeg + segDeg/2) + jitter;
+  // Ergebnis sofort speichern, damit Neuladen kein zweites Drehen erlaubt
+  store.set(Object.assign({}, store.get(), {score, wheel: win ? "win" : "lose"}));
+  const w = document.getElementById("wheel");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  w.style.transition = reduce ? "none" : "transform 4.5s cubic-bezier(.17,.67,.12,1)";
+  w.style.transform = `rotate(${target}deg)`;
+  setTimeout(() => finish(score), reduce ? 300 : 5200);
 }
 
 function ticket(score, choice, again){
@@ -345,7 +410,7 @@ document.getElementById("homeX").onclick = () => { clearInterval(clockTimer); st
 
 const prev = store.get();
 if(prev && typeof prev.score === "number"){
-  if(typeof prev.choice === "number" && prev.score >= CONFIG.minCorrect) ticket(prev.score, prev.choice, true);
+  if(typeof prev.choice === "number" && (prev.score >= CONFIG.minCorrect || prev.wheel === "win")) ticket(prev.score, prev.choice, true);
   else finish(prev.score, true);
 } else intro();
 
