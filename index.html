@@ -75,6 +75,7 @@ h2{font:800 23px/1.2 Fraunces,Georgia,serif;margin:0 0 16px}
 .btn{all:unset;cursor:pointer;display:block;text-align:center;margin-top:16px;padding:15px;border-radius:14px;
   background:var(--red);color:#fff;font:800 17px Rubik,sans-serif;box-shadow:0 5px 0 var(--red-lo)}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-lo)}
+.btn.share{width:fit-content;margin-left:auto;margin-right:auto;padding-left:22px;padding-right:22px}
 .btn.ghost{background:transparent;color:var(--accent);box-shadow:none;border:2px solid var(--accent)}
 .btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .restart{all:unset;cursor:pointer;display:block;margin:14px auto 0;padding:8px 12px;border-radius:10px;
@@ -130,7 +131,7 @@ footer a{color:#fff}
 const CONFIG = {
   prize: "50 Cent Rabatt auf deine Suppe",   // für Intro-Text
   // Gewinn-Kacheln: der Gewinner wählt eine davon aus
-  choices: ['Zusätzlich 50 Cent vom Kaufpreis an den Dreherhof spenden<span class="sub">(<s>3 €</s> 3,50 € gehen an den Dreherhof)</span>'],
+  choices: ['Zusätzlich 50 Cent vom Kaufpreis an den Dreherhof spenden'],
   testMode: false,                             // true = Neustart-Button + Fragen direkt anspringbar. VOR DEM MARKT auf false setzen!
   minCorrect: 4,                              // so viele Richtige braucht man
   instagramUrl: "https://www.instagram.com/taaktgefuehl/", // leer = Knopf versteckt
@@ -139,7 +140,7 @@ const CONFIG = {
   // Web-App-URL des Google Apps Script (endet auf /exec). Leer = nichts speichern, kein Zähler.
   // Text auf dem Gewinn-Bildschirm (nach dem Antippen)
   ticketText: "<s>3 €</s> 3,50 € gehen an den Dreherhof",
-  sheetUrl: ""
+  sheetUrl: "https://script.google.com/macros/s/AKfycbxQrTQSmKzSZKnW9nUtXXYvMPXkvKagSXC_i-O5uiXjgvXiE-TxLLk5IbIXhbleM-nluw/exec"
 };
 
 const QUESTIONS = [
@@ -212,9 +213,9 @@ function jump(n){
 
 function intro(){
   app.innerHTML = `<section class="card intro">
-    <h2>${QUESTIONS.length} Fragen rund um Aalen, ein Türchen nach dem anderen</h2>
+    <h2>${QUESTIONS.length} Fragen rund um Aalen</h2>
     <p>Beantworte die Fragen, während deine Suppe kommt. Bei <b>${CONFIG.minCorrect} von ${QUESTIONS.length}</b> richtigen Antworten <b>spenden wir 50 Cent extra an den Dreherhof</b>.</p>
-    <p class="small">Einfach am Stand den Gewinn-Bildschirm zeigen. Einmal pro Tag und Handy.</p>
+    <p class="small">Dein Beitrag wird automatisch gespeichert. Einmal pro Tag und Handy.</p>
     <button class="btn" id="go">Los geht's</button>${testNav()}</section>`;
   document.getElementById("go").onclick = () => { idx=0; results=[]; ask(); };
   bindJumps();
@@ -286,10 +287,10 @@ function ticket(score, choice, again){
       <div class="live">Gespendet: <span id="clock"></span></div>
     </div>
     <p class="small">Deine Spende wurde gespeichert.</p>
-    <button class="btn" id="shareStory">📲 In deiner Story teilen</button>
-    <p class="small" id="shareHint" hidden>Bild gespeichert. Teil es in deiner Instagram-Story und markier @taaktgefuehl!</p>
     ${insta}
     <a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>
+    <button class="btn share" id="shareStory">📲 In deiner Instagram-Story teilen</button>
+    <p class="small" id="shareHint" hidden>Bild gespeichert. Teil es in deiner Instagram-Story und markier @taaktgefuehl!</p>
     ${testTools()}</section>
     <p class="counter" id="counter" hidden></p>`;
   bindTest();
@@ -352,13 +353,13 @@ async function makeStoryImage(){
   // Kachel-Inhalt (erst messen, dann zeichnen)
   const cx = 100, cw = W - 200, pad = 60, tw = cw - 2*pad;
   const blocks = [
-    { segs:[{t:QUESTIONS.length+" Fragen rund um Aalen, ein Türchen nach dem anderen", f:"800 60px "+SERIF}], lh:72, color:"#2b1d14", gap:44 },
+    { segs:[{t:QUESTIONS.length+" Fragen rund um Aalen", f:"800 60px "+SERIF}], lh:72, color:"#2b1d14", gap:44 },
     { segs:[{t:"Beantworte die Fragen, während deine Suppe kommt. Bei ", f:"400 44px "+SANS},
             {t:CONFIG.minCorrect+" von "+QUESTIONS.length, f:"800 44px "+SANS},
             {t:" richtigen Antworten ", f:"400 44px "+SANS},
             {t:"spenden wir 50 Cent extra an den Dreherhof", f:"800 44px "+SANS},
             {t:".", f:"400 44px "+SANS}], lh:64, color:"#2b1d14", gap:32 },
-    { segs:[{t:"Einfach am Stand den Gewinn-Bildschirm zeigen. Einmal pro Tag und Handy.", f:"400 34px "+SANS}], lh:48, color:"#7a6654", gap:48 }
+    { segs:[{t:"Dein Beitrag wird automatisch gespeichert. Einmal pro Tag und Handy.", f:"400 34px "+SANS}], lh:48, color:"#7a6654", gap:48 }
   ];
   function layout(segs){
     const words = [];
