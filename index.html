@@ -272,8 +272,8 @@ function finish(score, again){
   const wheelWin = st.wheel === "win";
   const won = score >= CONFIG.minCorrect || wheelWin;
   const canSpin = !won && score >= CONFIG.wheel.minScore && st.wheel !== "lose";
-  const insta = (CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "")
-    + `<a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>`;
+  const insta = `<a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>`
+    + (CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram</a>` : "");
   let body;
   if(won){
     body = `<h2>${wheelWin ? "Das Glücksrad meint es gut mit dir!" : "Frohe Weihnachten, du Aalen-Profi!"}</h2>
@@ -358,7 +358,7 @@ function spinWheel(score, btn){
 function ticket(score, choice, again){
   clearInterval(clockTimer);
   const code = CONFIG.codes[dayKey] || CONFIG.codes.default;
-  const insta = CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram: @taaktgefuehl</a>` : "";
+  const insta = CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram</a>` : "";
   app.innerHTML = `<section class="card center">
     ${again ? '<p class="small">Du hast heute schon mitgemacht. Hier ist dein Gewinn von heute:</p>' : ""}
     <h2>Dein Gewinn</h2>
@@ -368,8 +368,8 @@ function ticket(score, choice, again){
       <div class="live">Gespendet: <span id="clock"></span></div>
     </div>
     <p class="small">${CONFIG.savedTexts[choice]}</p>
-    ${insta}
     <a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>
+    ${insta}
     ${testTools()}</section>
     <p class="counter" id="counter" hidden></p>`;
   bindTest();
