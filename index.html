@@ -227,8 +227,8 @@ function jump(n){
 function intro(){
   app.innerHTML = `<section class="card intro">
     <h2>${QUESTIONS.length} Fragen rund um Aalen</h2>
-    <p>Beantworte die Fragen, während deine Suppe kommt. Bei <b>${CONFIG.minCorrect} von ${QUESTIONS.length}</b> richtigen Antworten <b>spenden wir 50 Cent extra an den Dreherhof</b>.</p>
-    <p class="small">Dein Beitrag wird automatisch gespeichert. Einmal pro Tag und Handy.</p>
+    <p>Beantworte die Fragen, während deine Suppe angerichtet wird. Bei <b>${CONFIG.minCorrect} von ${QUESTIONS.length}</b> richtigen Antworten <b>kannst du einen Gewinn wählen</b>.</p>
+    <p class="small">Die Teilnahme ist einmal pro Tag möglich.</p>
     <button class="btn" id="go">Los geht's</button>${testNav()}</section>`;
   document.getElementById("go").onclick = () => { idx=0; results=[]; ask(); };
   bindJumps();
