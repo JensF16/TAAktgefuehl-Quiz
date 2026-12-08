@@ -108,7 +108,7 @@ footer a{color:#fff}
 /* ===================== EINSTELLUNGEN ===================== */
 const CONFIG = {
   testMode: false,                             // true = Neustart-Button + Fragen direkt anspringbar. VOR DEM MARKT auf false setzen!
-  minCorrect: 4,                              // ab so vielen Richtigen gibt es das Lob "Aalen-Profi"
+  minCorrect: 3,                              // ab so vielen Richtigen gibt es den "Respekt!"-Text
   instagramUrl: "https://www.instagram.com/taaktgefuehl/" // leer = Knopf versteckt
 };
 
@@ -225,10 +225,8 @@ function finish(score, again){
   const insta = `<a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>`
     + (CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram</a>` : "");
   const body = score >= CONFIG.minCorrect
-    ? `<h2>Frohe Weihnachten, du Aalen-Profi!</h2>
-      <p>Danke fürs Mitmachen und guten Appetit!</p>`
-    : `<h2>Danke fürs Mitmachen!</h2>
-      <p>Die Suppe schmeckt trotzdem. Versuch's morgen gern noch einmal!</p>`;
+    ? `<p>Respekt! Du weißt mehr über Aalen als mancher Stadtführer. Jetzt hast du dir deine Suppe redlich verdient - und dabei unterstützt du heute auch die Tiere im Dreherhof. Danke, dass du dabei bist!</p>`
+    : `<p>Macht nix, Wissen ist wie Suppe: Am besten wird's, wenn man es teilt. Frag doch mal am Stand nach!</p>`;
   app.innerHTML = `<section class="card center">
     ${again ? '<p class="small">Du hast heute schon mitgemacht. Morgen gibt es eine neue Runde!</p>' : ""}
     <div class="score">${score}/${QUESTIONS.length}</div>
