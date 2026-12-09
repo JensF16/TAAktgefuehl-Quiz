@@ -223,7 +223,7 @@ function finish(score, again){
   const insta = `<a class="btn ghost" href="https://www.instagram.com/tierheimdreherhof/" target="_blank" rel="noopener">🐾 Folg dem Dreherhof auf Instagram</a>`
     + (CONFIG.instagramUrl ? `<a class="btn ghost" href="${CONFIG.instagramUrl}" target="_blank" rel="noopener">📸 Folg uns auf Instagram</a>` : "");
   const body = score >= CONFIG.minCorrect
-    ? `<p>Respekt! Du kennst Aalen wie deine Westentasche. Jetzt hast du dir deine Suppe redlich verdient - und mit deinem Kauf unterstützt du heute auch die Tiere im Dreherhof. Danke, dass du dabei bist!</p>`
+    ? `<p>Respekt! Du kennst Aalen wie deine Westentasche. Jetzt schmeckt die Suppe gleich doppelt gut - und mit deinem Kauf unterstützt du heute auch die Tiere im Dreherhof. Danke, dass du dabei bist!</p>`
     : `<p>Macht nix, Wissen ist wie Suppe: Am besten wird's, wenn man es teilt. Bei uns unterstützt du mit deinem Kauf zusätzlich die Tiere im Dreherhof. Frag doch mal am Stand nach!</p>`;
   app.innerHTML = `<section class="card center">
     ${again ? '<p class="small">Du hast heute schon mitgemacht. Morgen gibt es eine neue Runde!</p>' : ""}
